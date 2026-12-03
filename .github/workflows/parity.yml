@@ -47,6 +47,8 @@ jobs:
             /scripts/prepare_kicad_symbols.py
             /scripts/kicad_pcb_order.py
             /scripts/kicad_gerber_geometry.py
+            /scripts/kicad_pcb_order.py
+            /scripts/kicad_gerber_geometry.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - if: matrix.output == 'board'
