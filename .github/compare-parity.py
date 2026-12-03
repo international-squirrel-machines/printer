@@ -7,13 +7,9 @@ from pathlib import Path
 from zipfile import ZipFile
 
 
-def canonical_board(text):
-    # pcbnew assigns random object identifiers while generating otherwise
-    # equivalent boards. Keep the board data and discard those UUID fields.
-    return re.sub(r'(?m)^\s*\(uuid "[0-9a-f-]+"\)\n', "", text)
-
-
 def manufacture_archive(path):
+    from kicad_gerber_geometry import geometry
+
     with ZipFile(path) as archive:
         assert archive.testzip() is None, path
         names = archive.namelist()
@@ -26,6 +22,8 @@ def manufacture_archive(path):
                 job = json.loads(data)
                 job.get("Header", {}).pop("CreationDate", None)
                 files[name] = job
+            elif data.rstrip().endswith(b"M02*"):
+                files[name] = geometry(data)
             else:
                 lines = data.splitlines()
                 files[name] = [
@@ -41,6 +39,8 @@ def result(path):
     if suffix == ".zip":
         return manufacture_archive(path)
     if suffix == ".kicad_pcb":
+        from kicad_pcb_order import canonical_board
+
         return canonical_board(path.read_text())
     if suffix == ".rpt":
         # Generators must exit successfully and both runs must produce reports.
