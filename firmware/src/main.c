@@ -24,12 +24,6 @@ void tud_hid_set_report_cb(uint8_t i, uint8_t id, hid_report_type_t t, uint8_t c
   (void)i; (void)id; (void)t; (void)b; (void)n;
 }
 
-static void feed_pulse(void) {
-  gpio_put(PIN_AIN1, 1); gpio_put(PIN_AIN2, 0);
-  sleep_ms(80);
-  gpio_put(PIN_AIN1, 0); gpio_put(PIN_AIN2, 0);
-}
-
 int main(void) {
   for (int p = PIN_AIN1; p <= PIN_SLEEP; p++) {
     gpio_init(p); gpio_set_dir(p, GPIO_OUT); gpio_put(p, 0);
@@ -39,10 +33,33 @@ int main(void) {
     gpio_init(p); gpio_set_dir(p, GPIO_IN); gpio_pull_up(p);
   }
   gpio_init(PIN_PAPER); gpio_set_dir(PIN_PAPER, GPIO_IN); gpio_pull_up(PIN_PAPER);
+  bool sampled_pressed = !gpio_get(PIN_FEED);
+  bool stable_pressed = sampled_pressed;
+  uint64_t changed_at = time_us_64();
+  uint64_t stop_at = 0;
   tusb_init();
+
   while (true) {
     tud_task();
-    if (!gpio_get(PIN_FEED)) feed_pulse();
-    sleep_ms(10);
+    uint64_t now = time_us_64();
+    bool pressed = !gpio_get(PIN_FEED);
+    bool cancelled = !gpio_get(PIN_CANCEL);
+
+    if (pressed != sampled_pressed) {
+      sampled_pressed = pressed;
+      changed_at = now;
+    }
+    if (sampled_pressed != stable_pressed && now - changed_at >= 20000) {
+      stable_pressed = sampled_pressed;
+      if (stable_pressed && !cancelled && stop_at == 0) {
+        gpio_put(PIN_AIN1, 1);
+        stop_at = now + 80000;
+      }
+    }
+    if (stop_at != 0 && (cancelled || now >= stop_at)) {
+      gpio_put(PIN_AIN1, 0);
+      stop_at = 0;
+    }
+    sleep_ms(1);
   }
 }

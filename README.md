@@ -43,6 +43,8 @@ VID/PID **0x1209 / 0x000F**.
 | BTN_FEED/CANCEL/PWR | 11–13 | GP9–11 |
 | USB | 16–17 | DM/DP |
 
+The bring-up firmware runs one 80 ms feed pulse per debounced Feed press. Cancel stops an active pulse, and holding Feed at boot starts no motion. Paper sensing and print scheduling remain future work.
+
 ## Related
 
 - [#5](https://github.com/squirelworks/international-squirrel-machines/issues/5)
