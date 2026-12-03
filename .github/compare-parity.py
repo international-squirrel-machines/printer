@@ -51,6 +51,15 @@ def result(path):
             line for line in text.splitlines()
             if not line.startswith(("** Created on", "ERC report ("))
         ]
+    if suffix == ".stl":
+        data = path.read_bytes()
+        lines = data.splitlines()
+        if len(lines) >= 3 and lines[0].startswith(b"solid ") and lines[-1].startswith(b"endsolid "):
+            body = b"\n".join(lines[1:-1])
+            facets = re.findall(rb"(?m)^ *facet normal [^\n]+\n(?:[^\n]*\n){5} *endfacet$", body)
+            if facets and b"\n".join(facets) == body:
+                return lines[0], lines[-1], sorted(facets)
+        return data
     return path.read_bytes()
 
 
