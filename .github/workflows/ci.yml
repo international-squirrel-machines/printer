@@ -294,9 +294,8 @@ jobs:
           test -f scripts/discover_projects.py
           test -d common/kicad
           readlink .deps/common
-      - name: Discover and check device projects
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
+      - name: Discover projects and install tools
+        id: discover
         run: |
           set -euo pipefail
           MATRIX="$(python3 scripts/discover_projects.py --all)"
@@ -315,6 +314,7 @@ jobs:
             echo "No projects discovered" >&2
             exit 1
           fi
+          printf '%s\n' "${projects[@]}" | tee "$RUNNER_TEMP/ism-projects.txt"
 
           need_kicad=0
           need_scad=0
@@ -322,7 +322,9 @@ jobs:
             if compgen -G "${project}/*.kicad_pro" > /dev/null; then need_kicad=1; fi
             if compgen -G "${project}/*.scad" > /dev/null; then need_scad=1; fi
           done
+          echo "need_kicad=${need_kicad} need_scad=${need_scad}"
 
+          # GITHUB_PATH from ci_kicad_container.sh applies to later steps only.
           if [[ "$need_kicad" == "1" ]]; then
             bash scripts/ci_kicad_container.sh
           fi
@@ -331,7 +333,12 @@ jobs:
             sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openscad fonts-liberation
             openscad --version | head -1
           fi
-
+      - name: Check device projects
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
+        run: |
+          set -euo pipefail
+          mapfile -t projects < "$RUNNER_TEMP/ism-projects.txt"
           for project in "${projects[@]}"; do
             echo "==> ci_check_project $project"
             scripts/ci_check_project.sh "$project"
