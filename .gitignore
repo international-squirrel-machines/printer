@@ -1,0 +1,12 @@
+/common
+/tools
+/artifacts
+/.deps
+/build
+/cad-verify-out
+/cad-verify-base
+/*.uf2
+__pycache__/
+*.py[cod]
+# Device-owned scripts/build_printer.py is tracked; CI may replace scripts/ with a
+# build-tools symlink and overlay this generator (mouse/case pattern).

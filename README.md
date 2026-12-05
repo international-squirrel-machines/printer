@@ -4,6 +4,9 @@ USB printer controller + chassis. Original International Squirrel Machines desig
 
 Generate: `python3 scripts/build_printer.py` — **ERC 0 / DRC 0**.
 
+CAD CI pins shared `ism-kicad-library` (`03ef129`) and `ism-hardware-build-tools`
+(`c3c0c61`), with `ism-cad-verifier` as `tools/` (`69b12c0`). See `REPRODUCING.md`.
+
 Motors (feed + carriage) use on-board **DRV8833PWPR**. Print head and paper
 path mechanics are off-board modules linked via `J4` / `J5`.
 
